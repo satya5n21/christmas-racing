@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>Last Sleigh Standing</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23b3202c'/%3E%3Cpath d='M14 5h4v22h-4zM5 14h22v4H5z' fill='%23ffd15c'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="flash"></div>
+<div id="hud" hidden>
+  <div id="markers"></div>
+  <div class="tl">
+    <div class="big"><span id="count">0</span><small id="quota">/10</small></div><div class="lab" id="countLab">delivered</div>
+    <div id="score">0</div><div id="combo"></div>
+  </div>
+  <div class="tc">
+    <div id="bar"><svg viewBox="0 0 24 24" class="moon"><path d="M15 3a9 9 0 1 0 6 13A8 8 0 0 1 15 3z"/></svg><div id="track"><i id="fill"></i><b id="chaser"></b><b id="pin"></b></div><svg viewBox="0 0 24 24" class="sun"><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3"/></svg></div>
+    <div id="clock"></div>
+    <div id="mirror" hidden></div>
+  </div>
+  <div class="tr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#c98440"/><circle cx="12" cy="12" r="7.6" fill="#fff2dc"/><circle cx="9" cy="10" r="1.6" fill="#e0303a"/><circle cx="15" cy="11" r="1.6" fill="#26a457"/><circle cx="12" cy="15.4" r="1.6" fill="#e0303a"/></svg><span id="cookies">0</span></div>
+  <canvas id="map" width="360" height="360"></canvas>
+  <div class="br">
+    <div id="sack"></div>
+    <div class="spd"><span id="speed">0</span><small>km/h</small></div>
+    <div id="boost"><i></i></div><div class="lab">Rocket boost</div>
+  </div>
+  <div id="pops"></div>
+  <div id="hint"></div>
+  <div id="danger"></div>
+</div>
+<div id="touch" hidden>
+  <div><button data-k="left" aria-label="Steer left">&#9664;</button><button data-k="right" aria-label="Steer right">&#9654;</button></div>
+  <div><button data-k="drift">Drift</button><button data-k="boost">Boost</button><button data-k="throw" class="hot">Throw</button></div>
+</div>
+<div id="count3"></div>
+
+<section id="title" class="screen">
+  <h1><span>Last Sleigh</span><span>Standing</span></h1>
+  <p class="tag">Santa's sleigh is wrecked. You have a rocket muscle car, a sack of presents, and until sunrise.</p>
+  <div class="row"><button class="go" id="play">Start night <b id="nightN">1</b></button><button id="openGarage">Garage</button><button class="gfx"></button></div>
+  <ul class="keys">
+    <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive</li><li><kbd>Space</kbd> drift, fills boost</li><li><kbd>Shift</kbd> rocket boost</li><li><kbd>E</kbd> or click to throw a gift</li><li><kbd>H</kbd> horn, scares elves</li><li><kbd>M</kbd> mute &nbsp;<kbd>Esc</kbd> pause</li>
+  </ul>
+  <p id="best"></p>
+</section>
+
+<section id="garage" class="screen" hidden>
+  <h2>Garage</h2><p class="purse"><span id="purse">0</span> cookies to spend</p>
+  <div id="ups"></div><div id="paints" role="group" aria-label="Paint colour"></div>
+  <button class="go" id="closeGarage">Done</button>
+</section>
+
+<section id="pause" class="screen mid" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button class="gfx"></button><button id="quit">Quit to title</button></div></section>
+<section id="result" class="screen mid" hidden><h2 id="rTitle"></h2><p id="rText"></p><dl id="rStats"></dl><div class="row"><button class="go" id="again"></button><button id="toGarage">Garage</button></div></section>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
