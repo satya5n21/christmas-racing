@@ -8,9 +8,10 @@ A 3D Christmas driving game. Deliver every present before sunrise, then outrun t
 | Key | Action |
 | --- | --- |
 | W A S D / arrows | Drive |
-| Space | Drift (fills boost) |
+| Space | Drift (fills boost); let go for a turbo. In the air: flip, or roll while steering |
 | Shift | Rocket boost |
 | E or left click | Throw a gift |
+| Q | Use pickup |
 | H | Horn, scares elves |
 | M / Esc | Mute / pause |
 

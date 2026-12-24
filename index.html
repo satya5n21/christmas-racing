@@ -24,38 +24,43 @@
   <div class="tr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#c98440"/><circle cx="12" cy="12" r="7.6" fill="#fff2dc"/><circle cx="9" cy="10" r="1.6" fill="#e0303a"/><circle cx="15" cy="11" r="1.6" fill="#26a457"/><circle cx="12" cy="15.4" r="1.6" fill="#e0303a"/></svg><span id="cookies">0</span></div>
   <canvas id="map" width="360" height="360"></canvas>
   <div class="br">
+    <div id="item"><b></b><kbd>Q</kbd></div>
     <div id="sack"></div>
     <div class="spd"><span id="speed">0</span><small>km/h</small></div>
     <div id="boost"><i></i></div><div class="lab">Rocket boost</div>
   </div>
+  <div id="feed"></div>
   <div id="pops"></div>
   <div id="hint"></div>
   <div id="danger"></div>
 </div>
 <div id="touch" hidden>
   <div><button data-k="left" aria-label="Steer left">&#9664;</button><button data-k="right" aria-label="Steer right">&#9654;</button></div>
-  <div><button data-k="drift">Drift</button><button data-k="boost">Boost</button><button data-k="throw" class="hot">Throw</button></div>
+  <div><button data-k="drift">Drift</button><button data-k="boost">Boost</button><button data-k="item">Item</button><button data-k="throw" class="hot">Throw</button></div>
 </div>
 <div id="count3"></div>
 
 <section id="title" class="screen">
   <h1><span>Last Sleigh</span><span>Standing</span></h1>
   <p class="tag">Santa's sleigh is wrecked. You have a rocket muscle car, a sack of presents, and until sunrise.</p>
+  <div id="nights"><button id="prevN" aria-label="Previous night">&#9664;</button><div><strong id="nightT"></strong><ul id="goals"></ul></div><button id="nextN" aria-label="Next night">&#9654;</button></div>
   <div class="row"><button class="go" id="play">Start night <b id="nightN">1</b></button><button id="openGarage">Garage</button><button class="gfx"></button></div>
   <ul class="keys">
-    <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive</li><li><kbd>Space</kbd> drift, fills boost</li><li><kbd>Shift</kbd> rocket boost</li><li><kbd>E</kbd> or click to throw a gift</li><li><kbd>H</kbd> horn, scares elves</li><li><kbd>M</kbd> mute &nbsp;<kbd>Esc</kbd> pause</li>
+    <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows: drive</li><li><kbd>Space</kbd> hold to drift, let go for turbo</li><li><kbd>Space</kbd> in the air: flip or roll</li><li><kbd>Q</kbd> use pickup</li><li><kbd>Shift</kbd> rocket boost</li><li><kbd>E</kbd> or click to throw a gift</li><li><kbd>H</kbd> horn, scares elves</li><li><kbd>M</kbd> mute &nbsp;<kbd>Esc</kbd> pause</li>
   </ul>
   <p id="best"></p>
+  <aside class="missions"></aside>
 </section>
 
 <section id="garage" class="screen" hidden>
   <h2>Garage</h2><p class="purse"><span id="purse">0</span> cookies to spend</p>
-  <div id="ups"></div><div id="paints" role="group" aria-label="Paint colour"></div>
+  <div id="tabs" role="group" aria-label="Garage section"></div>
+  <div id="ups"></div>
   <button class="go" id="closeGarage">Done</button>
 </section>
 
-<section id="pause" class="screen mid" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button class="gfx"></button><button id="quit">Quit to title</button></div></section>
-<section id="result" class="screen mid" hidden><h2 id="rTitle"></h2><p id="rText"></p><dl id="rStats"></dl><div class="row"><button class="go" id="again"></button><button id="toGarage">Garage</button></div></section>
+<section id="pause" class="screen mid" hidden><h2>Paused</h2><div class="pcols"><div id="pInfo"><h3>Tonight's stars</h3><ul id="pGoals"></ul><aside class="missions"></aside></div><div id="pControls" hidden><h3>Controls</h3><ul class="keys" id="pKeys"></ul></div></div><div class="row"><button class="go" id="resume">Resume</button><button id="controls" aria-expanded="false" aria-controls="pControls">Controls</button><button class="gfx"></button><button id="quit">Quit to title</button></div></section>
+<section id="result" class="screen mid" hidden><h2 id="rTitle"></h2><p id="rText"></p><div id="rStars"></div><p id="rNew"></p><dl id="rStats"></dl><div class="row"><button class="go" id="again"></button><button id="toGarage">Garage</button></div></section>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

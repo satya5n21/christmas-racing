@@ -25,15 +25,16 @@ function loft(st, { n = 5, tuck = 0.06, rows = 64, segs = 44 } = {}) {
 // Paint shader: stripes, shut lines, windows and wheel arches are drawn in car space.
 function paintMaterial(envMap, cabin) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xc4141f, metalness: 0.45, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.04, envMap, envMapIntensity: 1.25, side: cabin ? THREE.FrontSide : THREE.DoubleSide });
-  m.userData.stripe = { value: new THREE.Color(0xf4f4f8) };
+  m.userData.stripe = { value: new THREE.Color(0xf4f4f8) }; m.userData.candy = { value: 0 };
   m.onBeforeCompile = (s) => {
-    s.uniforms.uStripe = m.userData.stripe;
+    s.uniforms.uStripe = m.userData.stripe; s.uniforms.uCandy = m.userData.candy;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL,vLN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position; vLN=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL,vLN; uniform vec3 uStripe;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL,vLN; uniform vec3 uStripe; uniform float uCandy;')
       .replace('#include <color_fragment>', /* glsl */`
         vec3 ln=normalize(vLN); float ax=abs(vL.x), sR=1., gl=0.;
         diffuseColor.rgb*=.86+.14*smoothstep(.3,1.,vL.y);
-        float str=smoothstep(.125,.115,abs(ax-.24))*smoothstep(.35,.6,ln.y); diffuseColor.rgb=mix(diffuseColor.rgb,uStripe,str);
+        float str=smoothstep(.125,.115,abs(ax-.24))*smoothstep(.35,.6,ln.y); diffuseColor.rgb=mix(diffuseColor.rgb,uStripe,str*(1.-uCandy));
+        float cd=fract((vL.z+vL.y*.9)*1.55), cw=fwidth((vL.z+vL.y*.9)*1.55)+.004; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.008,.018),uCandy*smoothstep(.5-cw,.5+cw,cd)*smoothstep(1.,1.-cw*2.,cd));
         ${cabin ? /* glsl */`
         float tw=.665-(vL.y-1.)*.30;
         float side=step(.55,abs(ln.x))*smoothstep(1.05,1.065,vL.y)*smoothstep(1.475,1.46,vL.y)*smoothstep(-1.32+(vL.y-1.05)*.75,-1.30+(vL.y-1.05)*.75,vL.z)*smoothstep(.70-(vL.y-1.05)*1.15,.68-(vL.y-1.05)*1.15,vL.z)*smoothstep(.03,.045,abs(vL.z+.42));
@@ -132,6 +133,7 @@ export class Car {
     this.model = buildCar(envMap); this.group = this.model.g; scene.add(this.group);
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3();
     this.group.rotation.order = 'YXZ';
+    this.kind = { scale: [1, 1, 1], lift: 0, wheel: 1, wide: 1 };
     this.stats = { top: 34, acc: 20, boostMax: 100, boostPow: 17, grip: 1 };
     this.reset(0, 0, 0, 0);
   }
@@ -139,7 +141,14 @@ export class Car {
     this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.yawRate = 0; this.steer = 0; this.grounded = true; this.prevG = y; this.air = 0;
     this.drifting = false; this.slip = 0; this.boost = this.stats.boostMax * 0.5; this.boosting = false; this.pitch = 0; this.roll = 0; this.lean = 0; this.squat = 0; this.spin = 0; this.slow = 0;
     this.driftT = 0; this.surf = null; this.vf = 0; this.impact = 0;
+    this.turbo = 0; this.released = 0; this.trick = null; this.tricks = 0; this.trickDone = 0; this.botched = false; this.held = false;
   }
+  setKind(k) {
+    this.kind = k; const m = this.model; m.body.scale.set(...k.scale);
+    m.wheels.forEach((w, i) => { w.h.position.set((i % 2 ? 1 : -1) * 0.835 * k.wide, 0.425 * k.wheel, i < 2 ? 1.42 * k.scale[2] : -1.4 * k.scale[2]); w.m.scale.set(k.wheel > 1.2 ? 1.5 : 1, k.wheel, k.wheel); });
+  }
+  // 0 none, 1 blue, 2 orange, 3 pink
+  get tier() { return this.driftT > 2.3 ? 3 : this.driftT > 1.35 ? 2 : this.driftT > 0.6 ? 1 : 0; }
   get speed() { return Math.hypot(this.vel.x, this.vel.z); }
   bounce(nx, nz, rest = 0.3) {
     const vn = this.vel.x * nx + this.vel.z * nz;
@@ -149,7 +158,7 @@ export class Car {
     // Glancing hits turn the nose along the wall instead of leaving the car stuck.
     const cross = Math.cos(this.yaw) * nx - Math.sin(this.yaw) * nz;
     this.yawRate += clamp(cross * -vn * 0.12, -2.2, 2.2);
-    this.impact = Math.max(this.impact, -vn);
+    this.impact = Math.max(this.impact, -vn); if (vn < -9) this.driftT = 0;
     return -vn;
   }
   update(dt, inp, world) {
@@ -158,8 +167,9 @@ export class Car {
     let vf = this.vel.x * sn + this.vel.z * cs, vl = this.vel.x * -cs + this.vel.z * sn;
     const sp = this.speed, surf = this.surf = world.surface(this.pos.x, this.pos.z);
     this.slow = Math.max(0, this.slow - dt);
-    this.boosting = inp.boost && this.boost > 0 && inp.gas >= 0 && this.slow <= 0;
-    if (this.boosting) this.boost = Math.max(0, this.boost - 27 * dt);
+    this.turbo = this.slow > 0 ? 0 : Math.max(0, this.turbo - dt); const free = this.turbo > 0, press = inp.drift && !this.held; this.held = inp.drift;
+    this.boosting = free || (inp.boost && this.boost > 0 && inp.gas >= 0 && this.slow <= 0);
+    if (this.boosting && !free) this.boost = Math.max(0, this.boost - 27 * dt);
     const top = (st.top + (this.boosting ? st.boostPow : 0)) * (this.slow > 0 ? 0.45 : 1);
     if (this.grounded) {
       const gas = this.boosting ? 1 : inp.gas;
@@ -168,6 +178,8 @@ export class Car {
       else vf *= Math.exp(-0.45 * dt);
       if (vf > top) vf = damp(vf, top, 0.9, dt);
       if (!this.boosting && !this.drifting && vf > 14) vf *= Math.exp(-surf.drag * dt);
+      // Letting go of a long drift fires a turbo and snaps the car straight.
+      if (this.drifting && !inp.drift && this.tier) { this.released = this.tier; this.turbo = Math.max(this.turbo, [0, 0.5, 0.95, 1.6][this.tier]); vf += 2 + this.tier * 2; this.drifting = false; this.driftT = 0; }
       if (inp.drift && sp > 9 && (Math.abs(this.steer) > 0.2 || this.drifting)) this.drifting = true;
       else if (!inp.drift && (Math.abs(this.slip) < 0.2 || sp < 7)) this.drifting = false;
       if (inp.drift && sp <= 9) vf = damp(vf, 0, 3, dt);
@@ -184,6 +196,8 @@ export class Car {
       this.slip = sp > 5 ? Math.atan2(vl, Math.abs(vf)) : 0;
     } else {
       this.yawRate = damp(this.yawRate, this.steer * 1.2, 1.5, dt);
+      if (press && !this.trick) { const s = this.steer; this.trick = { t: 0, axis: Math.abs(s) > 0.3 ? 'z' : 'x', dir: s > 0.3 ? -1 : s < -0.3 ? 1 : -1 }; }
+      if (this.trick) { this.trick.t += dt / 0.5; if (this.trick.t >= 1) { this.trick = null; this.tricks++; } }
       if (this.boosting) { this.vel.x += sn * 12 * dt; this.vel.z += cs * 12 * dt; }
     }
     this.vf = vf;
@@ -203,10 +217,10 @@ export class Car {
     this.landed = 0;
     if (this.grounded) {
       const fall = this.pos.y + (this.vel.y - G * dt) * dt;
-      if (fall > gh + 0.12) { this.grounded = false; this.air = 0; this.vel.y -= G * dt; this.pos.y = fall; } else { this.pos.y = gh; this.vel.y = clamp(gv, -30, 13); }
+      if (fall > gh + 0.12 || (this.vel.y - gv > 2.5 && this.vel.y > 1 && fall > gh)) { this.grounded = false; this.air = 0; this.vel.y -= G * dt; this.pos.y = fall; } else { this.pos.y = gh; this.vel.y = clamp(gv, -30, 13); }
     } else {
       this.air += dt; this.vel.y -= G * dt; this.pos.y += this.vel.y * dt;
-      if (this.pos.y <= gh) { this.landed = this.air; this.squat = clamp(gv - this.vel.y, 0, 14) * 0.03; this.pos.y = gh; this.vel.y = clamp(gv, -30, 13); this.grounded = true; }
+      if (this.pos.y <= gh) { this.landed = this.air; if (this.trick) { if (this.trick.t > 0.72) this.tricks++; else { this.botched = true; this.slow = 0.7; this.vel.x *= 0.6; this.vel.z *= 0.6; } this.trick = null; } this.trickDone = this.botched ? 0 : this.trickDone + this.tricks; this.tricks = 0; this.squat = clamp(gv - this.vel.y, 0, 14) * 0.03; this.pos.y = gh; this.vel.y = clamp(gv, -30, 13); this.grounded = true; }
     }
     this.prevG = gh;
     this.animate(dt, world, inp);
@@ -217,11 +231,12 @@ export class Car {
       this.pitch = damp(this.pitch, -Math.atan2(H(1.4, 0) - H(-1.4, 0), 2.8), 14, dt); this.roll = damp(this.roll, Math.atan2(H(0, 0.9) - H(0, -0.9), 1.8) * -1, 14, dt);
     } else { this.pitch = damp(this.pitch, clamp(-this.vel.y * 0.022, -0.3, 0.4), 3, dt); this.roll = damp(this.roll, 0, 3, dt); }
     this.group.position.copy(this.pos); this.group.rotation.set(this.pitch, this.yaw, this.roll);
+    if (this.trick) { const k = this.trick.t, a = k * k * (3 - 2 * k) * Math.PI * 2 * this.trick.dir; this.group.position.y += 0.9; if (this.trick.axis === 'x') this.group.rotateX(a); else this.group.rotateZ(a); this.group.translateY(-0.9); }
     this.lean = damp(this.lean, clamp(this.yawRate * this.vf * 0.0028, -0.13, 0.13), 7, dt);
     this.squat = damp(this.squat, 0, 7, dt);
     m.body.rotation.z = this.lean; m.body.rotation.x = damp(m.body.rotation.x, this.boosting ? -0.045 : inp.gas < 0 && this.vf > 3 ? 0.04 : 0, 6, dt);
-    m.body.position.y = -this.squat + Math.sin(performance.now() * 0.05) * 0.004;
-    this.spin += this.vf * dt / 0.42;
+    m.body.position.y = this.kind.lift - this.squat + Math.sin(performance.now() * 0.05) * 0.004;
+    this.spin += this.vf * dt / (0.42 * this.kind.wheel);
     m.wheels.forEach((w, i) => { w.m.rotation.x = this.spin; if (i < 2) w.h.rotation.y = damp(w.h.rotation.y, this.steer * 0.5 - (this.drifting ? this.slip * 0.4 : 0), 14, dt); });
     m.flame.uniforms.t.value += dt; m.flame.uniforms.k.value = damp(m.flame.uniforms.k.value, this.boosting ? 1 : 0, 12, dt);
     m.tail.color.setHex(this.boosting ? 0xff8a3a : 0xff2a2a); m.tail.intensity = this.boosting ? 22 : inp.gas < 0 ? 9 : 2.5;

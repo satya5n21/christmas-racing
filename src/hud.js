@@ -47,6 +47,8 @@ export class Hud {
     g.restore(); g.fillStyle = '#fff'; g.strokeStyle = '#e5283a'; g.lineWidth = 5; g.beginPath(); g.moveTo(180, 180); g.lineTo(194, 214); g.lineTo(180, 206); g.lineTo(166, 214); g.closePath(); g.stroke(); g.fill();
   }
   pop(msg, sub = '', color = '#fff') { const d = document.createElement('div'); d.textContent = msg; d.style.color = color; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.append(s); } const p = $('pops'); while (p.children.length > 0) p.firstChild.remove(); p.append(d); setTimeout(() => d.remove(), 1500); }
+  // Small stacked notes for tricks and near misses, clear of the big delivery popups.
+  note(msg, color = '#fff') { const d = document.createElement('div'); d.textContent = msg; d.style.color = color; const f = $('feed'); f.prepend(d); while (f.children.length > 4) f.lastChild.remove(); setTimeout(() => d.remove(), 2200); }
   hint(t) { text($('hint'), t); }
   banner(t, sub = '') { const e = $('count3'); e.replaceChildren(); if (!t) return; const d = document.createElement('div'); d.textContent = t; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.append(s); } e.append(d); }
   sack(n, max) { const k = `${n}/${max}`; if (this._sk === k) return; this._sk = k; $('sack').innerHTML = Array.from({ length: max }, (_, i) => GIFT.replace('<svg', `<svg class="${i < n ? '' : 'no'}"`)).join(''); }

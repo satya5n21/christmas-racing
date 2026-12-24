@@ -37,7 +37,7 @@ export class Traffic {
   }
   reset() {
     const s = [[0, 1], [7, 6], [2, 7], [5, 0], [1, 5], [6, 2], [4, 6]];
-    this.list.forEach((p, k) => { [p.i, p.j] = s[k % s.length]; p.d = k % 4; p.cool = 0; this.choose(p); p.x = line(p.i); p.z = line(p.j); p.yaw = p.d * Math.PI / 2; });
+    this.list.forEach((p, k) => { [p.i, p.j] = s[k % s.length]; p.d = k % 4; p.cool = 0; p.stun = 0; this.choose(p); p.x = line(p.i); p.z = line(p.j); p.yaw = p.d * Math.PI / 2; });
   }
   choose(p) {
     const o = [p.d, p.d, (p.d + 1) % 4, (p.d + 3) % 4].filter((d) => ok(p.i + DIRS[d][0], p.j + DIRS[d][1]));
@@ -50,8 +50,8 @@ export class Traffic {
       // Right-hand lane: right of heading (sin,cos) is (-cos,sin).
       const [dx, dz] = DIRS[p.d], tx = line(p.ni) - dz * 4 - dx * 5, tz = line(p.nj) + dx * 4 - dz * 5;
       const want = Math.atan2(tx - p.x, tz - p.z), dist = Math.hypot(tx - p.x, tz - p.z);
-      p.yaw += clamp(wrapAngle(want - p.yaw), -2 * dt, 2 * dt);
-      const v = 8 * (Math.abs(wrapAngle(want - p.yaw)) > 0.5 ? 0.45 : 1);
+      if (!(p.stun > 0)) p.yaw += clamp(wrapAngle(want - p.yaw), -2 * dt, 2 * dt);
+      p.stun = Math.max(0, (p.stun || 0) - dt); const v = p.stun > 0 ? 0 : 8 * (Math.abs(wrapAngle(want - p.yaw)) > 0.5 ? 0.45 : 1);
       p.x += Math.sin(p.yaw) * v * dt; p.z += Math.cos(p.yaw) * v * dt;
       if (dist < 3) { p.i = p.ni; p.j = p.nj; this.choose(p); }
       p.m.position.set(p.x, 0, p.z); p.m.rotation.y = p.yaw; p.m.userData.pool.scale.setScalar(0.75 + 0.35 * Math.sin(this.t * 7 + p.i));
@@ -97,6 +97,8 @@ export class Elves {
     return [line(e.node[0]), line(e.node[1])];
   }
   nearest(e) { e.node = [clamp(Math.round(e.x / 64 + 3.5), 0, N), clamp(Math.round(e.z / 64 + 3.5), 0, N)]; }
+  // Knocked out from a distance.
+  strike(e, vx, vz, ev) { e.spin = 1.3; e.vx = vx; e.vz = vz; ev.rammed(e); e.loot = false; e.m.userData.loot.visible = false; }
   scareAll(x, z, r) { let n = 0; for (const e of this.active) if (Math.hypot(e.x - x, e.z - z) < r && e.state === 'chase') { e.scare = 3.5; n++; } return n; }
   update(dt, car, world, level, ev) {
     for (const e of this.list) {
