@@ -2,7 +2,8 @@
 
 A 3D Christmas driving game. Deliver every present before sunrise, then outrun the avalanche home.
 
-- **Play:** open `dist/index.html` in a browser. It is one self-contained file, no internet needed.
+- **Play online:** https://satya5n21.github.io/christmas-racing/ (phones go to the touch version). Every push to `main` republishes it.
+- **Play offline:** open `dist/index.html` in a browser. It is one self-contained file, no internet needed.
 - **Play on a phone:** `dist/mobile.html` is a separate touch version. Run `npm run phone`, then open the Network address it prints, plus `/mobile.html`, on a phone on the same Wi-Fi.
 - **Develop:** `npm install`, then `npm run dev`. `npm run build` recreates both files in `dist`.
 

@@ -4,6 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <title>Last Sleigh Standing</title>
+<script>
+  // Online, phones get the touch version. Add ?desktop to the address to stay here.
+  if (location.protocol === 'https:' && matchMedia('(pointer: coarse) and (hover: none)').matches && !location.search.includes('desktop')) location.replace('mobile.html');
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23b3202c'/%3E%3Cpath d='M14 5h4v22h-4zM5 14h22v4H5z' fill='%23ffd15c'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="/src/style.css" />
 </head>
