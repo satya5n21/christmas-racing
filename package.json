@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5199 --strictPort",
-    "build": "vite build"
+    "build": "vite build && vite build --mode mobile",
+    "phone": "vite preview --host --port 5200"
   },
   "dependencies": {
     "three": "^0.188.0"

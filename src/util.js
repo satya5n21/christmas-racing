@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+// mobile.html marks its body, which switches on touch controls and lighter scenery.
+export const MOBILE = document.body.classList.contains('m');
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
@@ -91,8 +93,8 @@ function prism() {
 export const UNIT = {
   box: new THREE.BoxGeometry(1, 1, 1),
   prism: prism(),
-  cyl: new THREE.CylinderGeometry(1, 1, 1, 12),
-  ball: new THREE.SphereGeometry(1, 22, 16),
+  cyl: new THREE.CylinderGeometry(1, 1, 1, MOBILE ? 8 : 12),
+  ball: MOBILE ? new THREE.SphereGeometry(1, 11, 7) : new THREE.SphereGeometry(1, 22, 16),
   cone: new THREE.ConeGeometry(1, 1, 8),
   ico: new THREE.IcosahedronGeometry(1, 1),
   sphere: new THREE.SphereGeometry(1, 14, 10),

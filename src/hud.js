@@ -9,7 +9,7 @@ const _v = new THREE.Vector3();
 
 export class Hud {
   constructor() {
-    this.marks = []; this.map = $('map').getContext('2d'); this.shown = 0;
+    this.marks = []; [this.mx, this.my] = document.body.classList.contains('m') ? [46, 58] : [70, 110]; this.map = $('map').getContext('2d'); this.shown = 0;
     // The town never changes, so its map is drawn once and rotated each frame.
     const c = this.base = document.createElement('canvas'), S = this.S = 1.6, R = this.R = 300; c.width = c.height = R * 2 * S; const g = c.getContext('2d'); g.scale(S, S); g.translate(R, R);
     g.fillStyle = '#1b2c5e'; g.fillRect(-R, -R, R * 2, R * 2); g.fillStyle = '#2a3f7a'; g.fillRect(-232, -232, 464, 464);
@@ -28,7 +28,7 @@ export class Hud {
     list.forEach((t, i) => {
       const m = this.marker(i); m.d.hidden = false; _v.copy(t.pos).project(cam);
       let x = _v.x * W / 2, y = -_v.y * H / 2; const behind = _v.z > 1; if (behind) { x = -x; y = Math.abs(y) + H; }
-      const mx = W / 2 - 70, my = H / 2 - 110, off = behind || Math.abs(x) > mx || Math.abs(y) > my;
+      const mx = W / 2 - this.mx, my = H / 2 - this.my, off = behind || Math.abs(x) > mx || Math.abs(y) > my;
       if (off) { const k = Math.min(mx / (Math.abs(x) || 1), my / (Math.abs(y) || 1)); x *= k; y *= k; m.a.style.transform = `rotate(${Math.atan2(y, x)}rad)`; }
       const near = clamp(1.25 - t.dist / 260, 0.62, 1); m.d.style.transform = `translate(${W / 2 + x}px,${H / 2 + y}px) scale(${near})`;
       m.d.className = `mk ${t.type}${off ? ' off' : ''}${t.lock >= 0.98 ? ' full' : ''}`;

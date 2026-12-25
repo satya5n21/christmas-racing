@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Batch, UNIT, MAT, mat, makeRng, ColliderGrid, clamp, lerp, scatter } from './util.js';
+import { Batch, UNIT, MAT, mat, makeRng, ColliderGrid, clamp, lerp, scatter, MOBILE } from './util.js';
 import { Bulbs, XMAS, Knockables, pineGeo, snowmanGeo, lampGeo, lampGlowGeo, cookieGeo, poolMaterial, poolGeo, candyGeo, house } from './props.js';
 import { groundMaterial, spinCookies } from './town.js';
 
@@ -23,7 +23,7 @@ export class Mountain {
     this.terrain();
     const K = this.knock = new Knockables(this.group);
     K.type('lamp', [{ geo: lampGeo(), mat: MAT.solid }, { geo: lampGlowGeo(), mat: MAT.glow }, { geo: poolGeo(9), mat: poolMaterial(0xff9a42, 0.34), pool: true }], { r: 0.3 });
-    K.type('snowman', [{ geo: snowmanGeo(), mat: MAT.solid, cast: true }], { r: 0.9, shatter: true });
+    K.type('snowman', [{ geo: snowmanGeo(), mat: MAT.solid, cast: !MOBILE }], { r: 0.9, shatter: true });
     K.type('candy', [{ geo: candyGeo(4.2, 0.22, 0.7), mat: MAT.solid, cast: true }], { r: 0.4 });
     const at = (z, p) => { const x = this.cx(z) + p * this.sec(z); return [x, this.height(x, z), z]; };
     for (let z = 30; z < LEN - 40; z += 36) { const s = (z / 36 | 0) % 2 ? 1 : -1; const [x, y] = at(z, s * 12); K.add('lamp', x, y, z, s > 0 ? -1.57 : 1.57); const [x2, y2] = at(z + 18, -s * 12); K.add('candy', x2, y2, z + 18, s > 0 ? 0 : Math.PI); }
@@ -45,7 +45,7 @@ export class Mountain {
       this.gates[this.gates.length - 1].w = R * s;
     }
     // trees
-    const n = 1700, list = [];
+    const n = MOBILE ? 850 : 1700, list = [];
     for (let i = 0; i < n; i++) {
       const z = rng.range(-120, LEN + 190), sd = rng() < 0.5 ? -1 : 1, p = sd * (14.5 + rng() ** 1.7 * 75);
       const [x, y] = at(z, p), s = rng.range(1.1, 2.5);
@@ -110,8 +110,8 @@ export class Mountain {
     const p = pineGeo(4); for (const s of [-1, 1]) { solid.add(p, mat(x + s * 13, y, z + 62, 0, 2.4), 0xffffff); for (let n = 0; n < 90; n++) { const t = n / 90, a = n * 0.7, q = 4.9 * (1 - t) + 0.3; b.add(x + s * 13 + Math.cos(a) * q, y + 3 + t * 15, z + 62 + Math.sin(a) * q, XMAS[n % 5], 0.8); } }
   }
   avalanche(rng) {
-    const n = 420; this.balls = Array.from({ length: n }, () => ({ p: rng.range(-1, 1), d: rng() ** 1.4, r: rng.range(2.2, 7), h: rng(), s: rng.range(0.6, 1.6), a: rng() * 6 }));
-    this.av = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({ color: 0xeaf1ff, roughness: 1, flatShading: true, emissive: 0x2b4478, emissiveIntensity: 0.45 }), n);
+    const n = MOBILE ? 260 : 420; this.balls = Array.from({ length: n }, () => ({ p: rng.range(-1, 1), d: rng() ** 1.4, r: rng.range(2.2, 7), h: rng(), s: rng.range(0.6, 1.6), a: rng() * 6 }));
+    this.av = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, MOBILE ? 1 : 2), new THREE.MeshStandardMaterial({ color: 0xeaf1ff, roughness: 1, flatShading: true, emissive: 0x2b4478, emissiveIntensity: 0.45 }), n);
     this.av.frustumCulled = false; this.group.add(this.av); this.front = -90;
   }
   reset() { this.knock.reset(); this.cookies.forEach((c) => { c.off = 0; }); this.gates.forEach((g) => { g.hit = false; }); this.front = -75; this.run = 0; }

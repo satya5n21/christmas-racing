@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Batch, UNIT, MAT, SH, NOISE_GLSL, mat, makeRng, ColliderGrid, clamp, smooth, scatter } from './util.js';
+import { Batch, UNIT, MAT, SH, NOISE_GLSL, mat, makeRng, ColliderGrid, clamp, smooth, scatter, MOBILE } from './util.js';
 import { Bulbs, XMAS, Knockables, pineGeo, snowmanGeo, candyGeo, lampGeo, lampGlowGeo, giftGeo, cookieGeo, poolMaterial, poolGeo, house, smoke, spill } from './props.js';
 
 export const N = 7, P = 64, RW = 8, EDGE = 236;
@@ -78,7 +78,7 @@ export class Town {
     }
     const K = this.knock = new Knockables(this.group);
     K.type('lamp', [{ geo: lampGeo(), mat: MAT.solid }, { geo: lampGlowGeo(), mat: MAT.glow }, { geo: poolGeo(9), mat: poolMaterial(0xff9a42, 0.34), pool: true }], { r: 0.3 });
-    K.type('snowman', [{ geo: snowmanGeo(), mat: MAT.solid, cast: true }], { r: 0.9, shatter: true });
+    K.type('snowman', [{ geo: snowmanGeo(), mat: MAT.solid, cast: !MOBILE }], { r: 0.9, shatter: true });
     K.type('candy', [{ geo: candyGeo(), mat: MAT.solid }], { r: 0.35 });
     this.ground();
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) this.block(i, j, rng);
@@ -120,7 +120,7 @@ export class Town {
 
   ground() {
     const m = groundMaterial('town', TOWN_GLSL, true);
-    const g = new THREE.PlaneGeometry(1100, 1100, 150, 150); g.rotateX(-Math.PI / 2);
+    const g = new THREE.PlaneGeometry(1100, 1100, ...(MOBILE ? [100, 100] : [150, 150])); g.rotateX(-Math.PI / 2);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setY(i, this.hills(p.getX(i), p.getZ(i)));
     g.computeVertexNormals();
@@ -151,7 +151,7 @@ export class Town {
     for (let k = 0; k <= N; k++) for (let j = 0; j < N; j++) for (const d of [0, 1]) for (const s of [-1, 1]) {
       const L = line(k), c = bc(j), mx = d ? c : L + s * 8.7, mz = d ? L + s * 8.7 : c;
       if (this.onLake(mx, mz) || Math.max(Math.abs(mx), Math.abs(mz)) > 236) continue;
-      const g = new THREE.PlaneGeometry(1.9, 43, 6, 36); g.rotateX(-Math.PI / 2); if (d) g.rotateY(Math.PI / 2); g.translate(mx, 0, mz);
+      const g = new THREE.PlaneGeometry(1.9, 43, MOBILE ? 4 : 6, MOBILE ? 20 : 36); g.rotateX(-Math.PI / 2); if (d) g.rotateY(Math.PI / 2); g.translate(mx, 0, mz);
       const p = g.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), z = p.getZ(i), a = d ? z - mz : x - mx, l = d ? x - mx : z - mz, t = Math.max(0, 1 - (a / 0.95) ** 2);
@@ -300,7 +300,7 @@ export class Town {
 
   outskirts(rng) {
     const list = [];
-    for (let i = 0; i < 1000; i++) {
+    for (let i = 0; i < (MOBILE ? 480 : 1000); i++) {
       const s = Math.floor(rng() * 4), o = rng.range(-330, 330), r = EDGE + 5 + rng() ** 1.6 * 110;
       const [x, z] = s === 0 ? [o, r] : s === 1 ? [o, -r] : s === 2 ? [r, o] : [-r, o];
       list.push({ x, z, m: mat(x, this.hills(x, z) - 0.3, z, rng() * 6, rng.range(1.3, 2.9)) });

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Batch, UNIT, MAT, SH, mat } from './util.js';
+import { Batch, UNIT, MAT, SH, MOBILE, mat } from './util.js';
 
 export const XMAS = [0xff2a2a, 0x22ff66, 0xffc02e, 0x3d8bff, 0xff4fd0];
 
@@ -188,7 +188,7 @@ export function house(rng, solid, glow, bulbs, x, z, ry, y = 0, big = false) {
   const ez = gable ? 0 : d / 2 + 0.6, nI = 13;
   for (let i = 0; i < nI; i++) for (const e of [-1, 1]) {
     const L = 0.2 + rng() * 0.55, o = (i / (nI - 1) - 0.5);
-    solid.add(ICICLE, gable ? at(e * (w / 2 + 0.6), h - 0.02 - L / 2, o * d, 0, 0.07, L, 0.07) : at(o * w, h - 0.02 - L / 2, e * ez, 0, 0.07, L, 0.07), 0xcfe8ff);
+    if (!MOBILE) solid.add(ICICLE, gable ? at(e * (w / 2 + 0.6), h - 0.02 - L / 2, o * d, 0, 0.07, L, 0.07) : at(o * w, h - 0.02 - L / 2, e * ez, 0, 0.07, L, 0.07), 0xcfe8ff);
   }
   for (let i = 0; i < 7; i++) { const e = i % 2 ? 1 : -1, r = rng.range(0.7, 1.35); solid.add(UNIT.ico, i < 4 ? at(e * (w / 2 + 0.1), 0, rng.range(-0.45, 0.45) * d, 0, r, r * 0.42, r * 1.5) : at(e * w * 0.42, 0, d / 2 + 0.1, 0, r * 1.3, r * 0.36, r * 0.7), 0xeaf1ff); }
   // front: door, wreath, windows

@@ -3,7 +3,8 @@
 A 3D Christmas driving game. Deliver every present before sunrise, then outrun the avalanche home.
 
 - **Play:** open `dist/index.html` in a browser. It is one self-contained file, no internet needed.
-- **Develop:** `npm install`, then `npm run dev`. `npm run build` recreates `dist/index.html`.
+- **Play on a phone:** `dist/mobile.html` is a separate touch version. Run `npm run phone`, then open the Network address it prints, plus `/mobile.html`, on a phone on the same Wi-Fi.
+- **Develop:** `npm install`, then `npm run dev`. `npm run build` recreates both files in `dist`.
 
 | Key | Action |
 | --- | --- |
@@ -14,6 +15,8 @@ A 3D Christmas driving game. Deliver every present before sunrise, then outrun t
 | Q | Use pickup |
 | H | Horn, scares elves |
 | M / Esc | Mute / pause |
+
+The mobile page is `mobile.html`, `src/mobile.css` and `src/touch.js`. Everything else is shared with the desktop game.
 
 **Graphics** can be set to Auto, High, Medium or Low from the title and pause screens. Auto lowers detail when frames run slow.
 

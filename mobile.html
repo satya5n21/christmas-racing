@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>Last Sleigh Standing</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23b3202c'/%3E%3Cpath d='M14 5h4v22h-4zM5 14h22v4H5z' fill='%23ffd15c'/%3E%3C/svg%3E" />
+<meta name="theme-color" content="#0c1530" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Last Sleigh" />
+<link rel="stylesheet" href="/src/style.css" />
+<link rel="stylesheet" href="/src/mobile.css" />
+</head>
+<body class="m">
+<canvas id="view"></canvas>
+<div id="flash"></div>
+<div id="hud" hidden>
+  <div id="markers"></div>
+  <div class="tl">
+    <div class="big"><span id="count">0</span><small id="quota">/10</small></div><div class="lab" id="countLab">delivered</div>
+    <div id="score">0</div><div id="combo"></div>
+  </div>
+  <div class="tc">
+    <div id="bar"><svg viewBox="0 0 24 24" class="moon"><path d="M15 3a9 9 0 1 0 6 13A8 8 0 0 1 15 3z"/></svg><div id="track"><i id="fill"></i><b id="chaser"></b><b id="pin"></b></div><svg viewBox="0 0 24 24" class="sun"><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3"/></svg></div>
+    <div id="clock"></div>
+    <div id="mirror" hidden></div>
+  </div>
+  <div class="tr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#c98440"/><circle cx="12" cy="12" r="7.6" fill="#fff2dc"/><circle cx="9" cy="10" r="1.6" fill="#e0303a"/><circle cx="15" cy="11" r="1.6" fill="#26a457"/><circle cx="12" cy="15.4" r="1.6" fill="#e0303a"/></svg><span id="cookies">0</span></div>
+  <canvas id="map" width="360" height="360"></canvas>
+  <div class="br">
+    <div id="item"><b></b><kbd>Q</kbd></div>
+    <div id="sack"></div>
+    <div class="spd"><span id="speed">0</span><small>km/h</small></div>
+    <div id="boost"><i></i></div><div class="lab">Rocket boost</div>
+  </div>
+  <div id="feed"></div>
+  <div id="pops"></div>
+  <div id="hint"></div>
+  <div id="danger"></div>
+</div>
+<div id="touch" hidden>
+  <div id="stick" aria-label="Slide to steer"><div id="base"><div id="slideTip">Slide to steer</div><div id="knob"></div></div></div>
+  <button data-k="left" class="pad a" aria-label="Steer left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4v16L5 12z"/></svg></button>
+  <button data-k="right" class="pad z" aria-label="Steer right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16l11-8z"/></svg></button>
+  <button data-k="throw" id="bThrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h8v12H3zM13 10h8v12h-8zM2 6h20v3H2zM12 6C9 0 4 2 6 5c1 1 4 1 6 1zm0 0c3-6 8-4 6-1-1 1-4 1-6 1z"/></svg><span>Throw</span><i>4</i></button>
+  <button data-k="drift" id="bDrift"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 8 8h-3a5 5 0 1 1-5-5v3l6-4.500-6-4.500z"/></svg><span>Drift</span></button>
+  <button data-k="boost" id="bBoost"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 1c1 5 6 7 6 13a7 7 0 0 1-14 0c0-3 2-5 3-7 1 2 2 3 3 3 1-3 0-6 2-9z"/></svg><span>Boost</span></button>
+  <button data-k="item" id="bItem" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l3.200 7 7.600.800-5.700 5.100 1.600 7.500L12 17.600 5.300 21.400l1.600-7.500L1.200 8.800 8.800 8z"/></svg><span>Item</span></button>
+  <button data-k="brake" id="bBrake"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg><span>Brake</span></button>
+  <button data-k="horn" id="bHorn" aria-label="Horn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l8 5V4L7 9zM17 8c2 2 2 6 0 8zM19 5c4 4 4 10 0 14z"/></svg></button>
+  <button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+</div>
+<div id="count3"></div>
+
+<section id="title" class="screen">
+  <h1><span>Last Sleigh</span><span>Standing</span></h1>
+  <p class="tag">Santa's sleigh is wrecked. You have a rocket muscle car, a sack of presents, and until sunrise.</p>
+  <div id="nights"><button id="prevN" aria-label="Previous night">&#9664;</button><div><strong id="nightT"></strong><ul id="goals"></ul></div><button id="nextN" aria-label="Next night">&#9654;</button></div>
+  <div class="row"><button class="go" id="play">Start night <b id="nightN">1</b></button><button id="openGarage">Garage</button><button class="openSettings">Settings</button></div>
+  <p id="best"></p>
+  <aside class="missions"></aside>
+</section>
+
+<section id="garage" class="screen" hidden>
+  <h2>Garage</h2><p class="purse"><span id="purse">0</span> cookies to spend</p>
+  <div id="tabs" role="group" aria-label="Garage section"></div>
+  <div id="ups"></div>
+  <button class="go" id="closeGarage">Done</button>
+</section>
+
+<section id="pause" class="screen mid" hidden><h2>Paused</h2><div class="pcols"><div id="pInfo"><h3>Tonight's stars</h3><ul id="pGoals"></ul><aside class="missions"></aside></div><div id="pControls" hidden><h3>Controls</h3><ul><li><b>Left thumb</b>slide to steer. The car drives itself forward</li><li><b>Drift</b>hold in a corner, let go for a turbo</li><li><b>Drift in the air</b>flip, or steer as well to roll</li><li><b>Boost</b>rocket speed. The ring shows fuel</li><li><b>Throw</b>tap when it turns green</li><li><b>Horn</b>scares elves away</li></ul></div></div><div class="row"><button class="go" id="resume">Resume</button><button id="controls" aria-expanded="false" aria-controls="pControls">Controls</button><button class="openSettings">Settings</button><button id="quit">Quit to title</button></div></section>
+<section id="settings" class="screen" hidden>
+  <h2>Settings</h2>
+  <div class="sets">
+  <div class="set"><div><strong>Steering</strong><span>Slide a thumb, or use two buttons</span></div><button id="setSteer"></button></div>
+  <div class="set"><div><strong>Auto throw</strong><span>Throws as soon as a chimney is locked</span></div><button id="setAuto"></button></div>
+  <div class="set"><div><strong>Vibration</strong><span>Feel hits and deliveries</span></div><button id="setBuzz"></button></div>
+  <div class="set"><div><strong>Sound</strong><span>Music and effects</span></div><button id="setSound">On</button></div>
+  <div class="set"><div><strong>Graphics</strong><span>Lower it if the game stutters</span></div><button class="gfx"></button></div>
+  </div>
+  <button class="go" id="closeSettings">Done</button>
+</section>
+<section id="result" class="screen mid" hidden><h2 id="rTitle"></h2><p id="rText"></p><div id="rStars"></div><p id="rNew"></p><dl id="rStats"></dl><div class="row"><button class="go" id="again"></button><button id="toGarage">Garage</button></div></section>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -4,7 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { clamp, damp, lerp, smooth, wrapAngle, MAT, SH } from './util.js';
+import { clamp, damp, lerp, smooth, wrapAngle, MAT, SH, MOBILE } from './util.js';
 import { Sky } from './sky.js';
 import { Snowfall, Particles, Ribbon } from './fx.js';
 import { Town, REFL, line } from './town.js';
@@ -15,6 +15,7 @@ import { giftGeo, XMAS } from './props.js';
 import { Reflection, LampLights, Atmos } from './render.js';
 import { Audio } from './audio.js';
 import * as P from './progress.js';
+import { Touch } from './touch.js';
 import { Pickups, ITEMS } from './items.js';
 import { Hud, $ } from './hud.js';
 
@@ -28,7 +29,7 @@ const UPS = {
 };
 const COST = [40, 90, 160];
 const KEY = 'last-sleigh-standing';
-const save = { cookies: 0, night: 1, stars: {}, missions: [], next: 0, car: 0, trail: 0, horn: 0, own: [], best: 0, paint: 0, gfx: 'auto', ups: { engine: 0, rocket: 0, tyres: 0, sack: 0, arm: 0 } };
+const save = { cookies: 0, night: 1, stars: {}, missions: [], next: 0, car: 0, trail: 0, horn: 0, own: [], best: 0, paint: 0, gfx: 'auto', touch: { steer: 'slide', auto: false, buzz: true }, ups: { engine: 0, rocket: 0, tyres: 0, sack: 0, arm: 0 } };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) Object.assign(save, s, { ups: { ...save.ups, ...s.ups } }); } catch { /* first visit or storage blocked */ }
 P.initMissions(save); save.paint = P.PAINTS[save.paint] ? save.paint : 0;
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* storage blocked */ } };
@@ -56,10 +57,10 @@ const lens = new ShaderPass({
 });
 composer.addPass(new RenderPass(scene, camera)); composer.addPass(atmos); composer.addPass(bloom); composer.addPass(lens); composer.addPass(new OutputPass());
 // Graphics levels: [detail tier, resolution]. Auto walks down this list when frames run slow.
-const STEPS = [[3, 1], [3, 0.85], [2, 0.9], [2, 0.75], [1, 0.8], [1, 0.6]], FIXED = { high: 0, medium: 2, low: 4 };
-let gfxStep = FIXED[save.gfx] ?? 0, tier = 3, quality = 1;
+const STEPS = MOBILE ? [[3, 1], [2, 1], [2, 0.8], [1, 0.9], [1, 0.7], [1, 0.5]] : [[3, 1], [3, 0.85], [2, 0.9], [2, 0.75], [1, 0.8], [1, 0.6]], FIXED = MOBILE ? { high: 0, medium: 2, low: 4 } : { high: 0, medium: 2, low: 4 }, AUTO = MOBILE ? 2 : 0;
+let gfxStep = FIXED[save.gfx] ?? AUTO, tier = 3, quality = 1;
 function resize() {
-  const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, 1.5) * quality;
+  const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, MOBILE ? 2 : 1.5) * quality;
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false); composer.setPixelRatio(pr); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); lens.uniforms.asp.value = w / h; reflection.size(w * pr, h * pr);
 }
 addEventListener('resize', resize);
@@ -70,9 +71,9 @@ const sky = new Sky(scene);
 const town = new Town(), mountain = new Mountain(); scene.add(town.group, mountain.group);
 mountain.group.visible = false; sky.update(0, 0, new THREE.Vector3()); sky.buildEnv(renderer, new THREE.Vector3(-32, 1.5, 8));
 const lamps = new LampLights(scene); atmos.sunDir = sky.u.sunDir.value;
-function setGfx(i) { gfxStep = i; [tier, quality] = STEPS[i]; atmos.ao = tier > 1; lamps.l.forEach((q) => { q.p.visible = tier > 1; }); const s = tier > 1 ? 2048 : 1024, sh = sky.key.shadow; if (sh.mapSize.x !== s) { sh.mapSize.set(s, s); sh.map?.dispose(); sh.map = null; } for (const rt of [composer.renderTarget1, composer.renderTarget2]) if (rt.samples !== (tier > 1 ? 4 : 0)) { rt.samples = tier > 1 ? 4 : 0; rt.dispose(); } resize(); }
+function setGfx(i) { gfxStep = i; [tier, quality] = STEPS[i]; atmos.ao = tier > 1; lamps.l.forEach((q) => { q.p.visible = tier > 1; }); const s = tier > (MOBILE ? 2 : 1) ? 2048 : 1024, sh = sky.key.shadow; if (sh.mapSize.x !== s) { sh.mapSize.set(s, s); sh.map?.dispose(); sh.map = null; } for (const rt of [composer.renderTarget1, composer.renderTarget2]) if (rt.samples !== (tier > 1 ? 4 : 0)) { rt.samples = tier > 1 ? 4 : 0; rt.dispose(); } resize(); }
 setGfx(gfxStep);
-const snow = new Snowfall(scene), puffs = new Particles(scene, 1400, false), sparks = new Particles(scene, 1200, true);
+const snow = new Snowfall(scene, MOBILE ? 2200 : 5000), puffs = new Particles(scene, MOBILE ? 700 : 1400, false), sparks = new Particles(scene, MOBILE ? 700 : 1200, true);
 const skids = [0, 1].map(() => new Ribbon(scene, 420, { color: 0x0a1226, opacity: 0.5, fade: 9 }));
 const trails = [0, 1].map(() => new Ribbon(scene, 60, { color: new THREE.Color(1, 0.05, 0.08).multiplyScalar(1.6), opacity: 0.75, additive: true, fade: 0.55, vertical: true }));
 const car = new Car(scene, scene.environment), traffic = new Traffic(town.group), elves = new Elves(town.group), audio = new Audio(), hud = new Hud();
@@ -88,7 +89,8 @@ const shots = Array.from({ length: 8 }, (_, i) => { const m = new THREE.Mesh(gif
 // ---------- input ----------
 const keys = {}, touch = {}, MAPK = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'drift', ShiftLeft: 'boost', ShiftRight: 'boost' };
 const input = { steer: 0, gas: 0, drift: false, boost: false };
-const isTouch = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('touching', isTouch);
+const isTouch = MOBILE || matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('touching', isTouch && !MOBILE);
+let pad = null; // touch controls, mobile.html only
 addEventListener('keydown', (e) => {
   if (MAPK[e.code]) { if (g.live) e.preventDefault(); keys[MAPK[e.code]] = true; }
   if (e.repeat) return;
@@ -101,13 +103,14 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { if (MAPK[e.code]) keys[MAPK[e.code]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (g.live && !g.paused && !g.bot) togglePause(); });
 $('view').addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0) throwGift(); });
-document.querySelectorAll('#touch button').forEach((b) => {
+if (!MOBILE) document.querySelectorAll('#touch button').forEach((b) => {
   const k = b.dataset.k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (k === 'throw') throwGift(); else if (k === 'item') useItem(); else touch[k] = true; });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { touch[k] = false; });
 });
 function readInput() {
   const on = (k) => keys[k] || touch[k];
   input.steer = (on('left') ? 1 : 0) - (on('right') ? 1 : 0); input.gas = keys.down ? -1 : keys.up || isTouch ? 1 : 0; input.drift = !!on('drift'); input.boost = !!on('boost');
+  if (pad) { if (!input.steer) input.steer = pad.steer; if (pad.brake) input.gas = -1; input.drift ||= pad.drift; input.boost ||= pad.boost; }
   if (g.bot) g.bot(input);
 }
 
@@ -127,7 +130,7 @@ const flash = (ms = 60) => { const f = $('flash'); f.style.transition = 'none'; 
 // Game-clock timers, so pausing holds them too.
 let timers = []; const after = (s, fn) => timers.push({ s, fn });
 
-function show(id) { for (const s of ['title', 'garage', 'pause', 'result']) $(s).hidden = s !== id; $('hud').hidden = !(g.live || g.phase === 'ending'); $('touch').hidden = !(isTouch && g.live && !id); }
+function show(id) { for (const s of ['title', 'garage', 'pause', 'result', 'settings']) if ($(s)) $(s).hidden = s !== id; $('hud').hidden = !(g.live || g.phase === 'ending'); $('touch').hidden = !(isTouch && g.live && !id); if (id) pad?.release(); }
 function toTitle() {
   g.phase = 'title'; g.live = false; g.paused = false; timers = []; hud.banner(''); setWorld(town); town.reset(); traffic.reset(); elves.reset(); g.targets = []; beams.forEach((b) => { b.visible = false; });
   car.reset(-1, 0, 25.6, 1.0); g.dawn = 0; g.shake = 0; $('danger').style.opacity = 0; applyStats(); audio.setSong('town', 104);
@@ -263,7 +266,7 @@ function menuInfo() {
 function missionInfo() {
   document.querySelectorAll('.missions').forEach((box) => box.replaceChildren(el('h3', '', 'Missions'), ...save.missions.map((m) => { const v = P.mission(m), d = el('div', '', v.text), i = el('i'); d.append(el('span', '', `${v.have}/${v.n}`)); i.style.setProperty('--p', `${v.have / v.n * 100}%`); i.title = `Reward: ${v.reward} cookies`; d.append(i); return d; })));
 }
-$('pKeys').innerHTML = document.querySelector('#title .keys').innerHTML; // one list, shown on the title and pause screens
+if (!MOBILE) $('pKeys').innerHTML = document.querySelector('#title .keys').innerHTML; // one list, shown on the title and pause screens
 function showControls(on) { $('pControls').hidden = !on; $('pInfo').hidden = on; $('controls').textContent = on ? 'Back' : 'Controls'; $('controls').setAttribute('aria-expanded', on); }
 $('controls').onclick = () => showControls($('pControls').hidden);
 const pickNight = (d) => { g.night = clamp(g.night + d, 1, save.night); menuInfo(); };
@@ -282,8 +285,8 @@ function garage() {
   }
 }
 const openGarage = () => { audio.start(); if (g.phase !== 'title') toTitle(); garage(); show('garage'); };
-const GFX = ['auto', 'high', 'medium', 'low'], gfxLabel = () => document.querySelectorAll('.gfx').forEach((b) => { b.textContent = `Graphics: ${save.gfx[0].toUpperCase()}${save.gfx.slice(1)}`; });
-document.querySelectorAll('.gfx').forEach((b) => { b.onclick = () => { save.gfx = GFX[(GFX.indexOf(save.gfx) + 1) % 4]; climbs = 2; slowF = fastF = 0; persist(); setGfx(FIXED[save.gfx] ?? 0); gfxLabel(); }; }); gfxLabel();
+const GFX = ['auto', 'high', 'medium', 'low'], gfxLabel = () => document.querySelectorAll('.gfx').forEach((b) => { const v = save.gfx[0].toUpperCase() + save.gfx.slice(1); b.textContent = `Graphics: ${v}`; b.dataset.v = v; });
+document.querySelectorAll('.gfx').forEach((b) => { b.onclick = () => { save.gfx = GFX[(GFX.indexOf(save.gfx) + 1) % 4]; climbs = 2; slowF = fastF = 0; persist(); setGfx(FIXED[save.gfx] ?? AUTO); gfxLabel(); }; }); gfxLabel();
 $('play').onclick = startRun; $('again').onclick = startRun; $('openGarage').onclick = openGarage; $('toGarage').onclick = openGarage; $('closeGarage').onclick = toTitle; $('resume').onclick = togglePause; $('quit').onclick = () => { audio.ctx?.resume(); toTitle(); };
 
 // ---------- camera ----------
@@ -384,13 +387,14 @@ function stepShots(dt) {
 }
 function updateHud(dt) {
   { const q = $('item'); q.classList.toggle('has', !!g.item || g.fx.magnet > 0); q.lastChild.hidden = !g.item; q.firstChild.textContent = g.item ? ITEMS[g.item].name + (g.item === 'snow' ? ` x${g.ammo}` : '') : `Magnet ${Math.ceil(g.fx.magnet)}s`; }
+  pad?.update({ town: g.phase === 'town', sack: g.sack, lock: g.phase === 'town' ? aim()?.lock ?? 0 : 0, item: g.item ? { magnet: 'Magnet', snow: `Snow x${g.ammo}`, star: 'Overdrive' }[g.item] : '', fuel: car.boost / car.stats.boostMax, boosting: car.boosting });
   hud.frame(g, dt); $('count').textContent = g.done;
   if (world === town) {
     const f = 1 - g.time / maxTime(); $('fill').style.width = $('pin').style.left = `${f * 100}%`; const c = $('clock'); c.textContent = `Sunrise in ${Math.floor(Math.ceil(g.time) / 60)}:${String(Math.ceil(g.time) % 60).padStart(2, '0')}`; c.classList.toggle('low', g.time < 15); hud.sack(g.sack, sackMax());
     if (g.phase !== 'town') return; const list = g.targets.map((t) => ({ pos: t.pos, lock: t.lock, type: '', dist: t.dist ?? 0 }));
     if (g.sack < 1) { const d = town.depots.reduce((a, b) => (Math.hypot(a.x - car.pos.x, a.z - car.pos.z) < Math.hypot(b.x - car.pos.x, b.z - car.pos.z) ? a : b)); list.push({ pos: _b.set(d.x, 4, d.z).clone(), lock: 1, type: 'depot', dist: Math.hypot(d.x - car.pos.x, d.z - car.pos.z) }); }
     hud.markers(list, camera); hud.minimap(car, g.targets, town.depots, traffic.list, elves.active);
-    const t = aim(); hud.hint(g.sack < 1 ? 'Out of presents. Follow the green marker to restock.' : g.night === 1 && g.done < 3 ? (t ? (t.lock >= 0.98 ? (isTouch ? 'Locked. Tap Throw!' : 'Locked. Press E or click to throw!') : 'Hold steady while the ring fills') : 'Drive towards a glowing chimney') : '');
+    const t = aim(); if (pad && save.touch.auto && t?.lock >= 0.98 && g.sack) throwGift(); hud.hint(g.sack < 1 ? 'Out of presents. Follow the green marker to restock.' : g.night === 1 && g.done < 3 ? (t ? (t.lock >= 0.98 ? (isTouch ? 'Locked. Tap Throw!' : 'Locked. Press E or click to throw!') : 'Hold steady while the ring fills') : 'Drive towards a glowing chimney') : '');
   } else { const L = (z) => `${clamp(z / LEN, 0, 1) * 100}%`; $('fill').style.width = $('pin').style.left = L(car.pos.z); $('chaser').style.left = L(mountain.front); $('clock').textContent = `${Math.max(0, Math.round(LEN - car.pos.z))} m to home`; $('clock').classList.toggle('low', g.gap < 35 && g.phase === 'mountain'); }
 }
 function step(dt) {
@@ -415,7 +419,7 @@ const HIDE = [town.groundMesh, snow.points, puffs.points, ...skids.map((r) => r.
 function render() {
   const mirror = tier > 2 && world === town; REFL.on.value = 0; if (mirror) { reflection.render(renderer, scene, camera, HIDE, PX); REFL.on.value = 1; }
   atmos.shafts = tier > 1 ? smooth(0.42, 0.95, g.dawn) * 0.42 : 0; lens.uniforms.t.value = g.t % 10;
-  composer.render(); const on = g.phase === 'mountain' && g.freeze <= 0.5; $('mirror').hidden = !on; if (!on) return;
+  composer.render(); const on = g.phase === 'mountain' && g.freeze <= 0.5 && (!MOBILE || tier > 1); $('mirror').hidden = !on; if (!on) return;
   const r = $('mirror').getBoundingClientRect(), b = 4, x = r.left + b, w = r.width - b * 2, h = r.height - b * 2, y = innerHeight - r.bottom + b;
   mirrorCam.aspect = w / h; mirrorCam.updateProjectionMatrix(); mirrorCam.position.set(car.pos.x, car.pos.y + 3.2, car.pos.z); mirrorCam.lookAt(car.pos.x - Math.sin(car.yaw) * 10, car.pos.y + 4.2, car.pos.z - Math.cos(car.yaw) * 10);
   renderer.setRenderTarget(null); renderer.setScissorTest(true); renderer.setScissor(x, y, w, h); renderer.setViewport(x, y, w, h); renderer.shadowMap.autoUpdate = false; car.group.visible = snow.points.visible = puffs.points.visible = false;
@@ -430,6 +434,15 @@ function loop(now) {
   if (raw < 1 / 12 && !document.hidden) { if (raw > 1 / 42) { slowF++; fastF = 0; } else if (raw < 1 / 56) { fastF++; slowF = Math.max(0, slowF - 0.5); } if (save.gfx === 'auto') { if (slowF > 50 && gfxStep < STEPS.length - 1) { setGfx(gfxStep + 1); slowF = 0; } if (fastF > 1500 && gfxStep > 0 && climbs > 0) { climbs--; setGfx(gfxStep - 1); fastF = 0; } } }
   if (!g.paused) step(Math.min(raw, 1 / 25)); render();
 }
+if (MOBILE) {
+  pad = new Touch({ throwGift, useItem, horn, togglePause }, save.touch, persist);
+  const play = audio.play.bind(audio); audio.play = (n) => { play(n); pad.buzz(n); };
+  for (const id of ['play', 'again', 'resume']) $(id).addEventListener('click', () => pad.immerse());
+  let from = 'title'; document.querySelectorAll('.openSettings').forEach((b) => { b.onclick = () => { from = b.closest('.screen').id; show('settings'); }; });
+  $('closeSettings').onclick = () => show(from); $('setSound').onclick = () => { $('setSound').textContent = audio.mute() ? 'Off' : 'On'; };
+}
+// Switching apps or locking the phone pauses the game and its sound.
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (g.live && !g.paused && !g.bot) togglePause(); audio.ctx?.suspend(); } else if (!g.paused) audio.ctx?.resume(); });
 toTitle(); requestAnimationFrame(loop);
-if (import.meta.env.DEV) window.__game = { audio, g, car, town, mountain, elves, traffic, save, step, render, startRun, startMountain, throwGift, toTitle, aim, renderer, THREE, camera, setWorld, hud, sky, quality: () => [tier, quality], setGfx, P, useItem, townItems, applyStats, menuInfo, atmos, lens, bloom, lamps };
+if (import.meta.env.DEV) window.__game = { get pad() { return pad; }, input, audio, g, car, town, mountain, elves, traffic, save, step, render, startRun, startMountain, throwGift, toTitle, aim, renderer, THREE, camera, setWorld, hud, sky, quality: () => [tier, quality], setGfx, P, useItem, townItems, applyStats, menuInfo, atmos, lens, bloom, lamps };
 if (import.meta.env.DEV) import('./dev-bot.js').then((m) => { Object.assign(window.__game, m); });
